@@ -197,9 +197,9 @@ class SalesController extends AbstractController
             $lettersAmount[1] = "ET". $lettersAmount[1]." centimes";
         }
         $data = [
-            'imageSrc'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/logo_main.png'),
-            'imageSrcNew'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/logo_main_new.png'),
-            'pdf_frame'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/print_frame.png'),
+            'imageSrc'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/logo_main.png'),
+            'imageSrcNew'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/logo_main_new.png'),
+            'pdf_frame'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/print_frame.png'),
             'sales'         => $sale,
             'paymentMode'         => $paymentMode,
             'amountText'         => strtoupper(str_replace("é","e",utf8_decode("$lettersAmount[0] DIRHAMS"))). strtoupper(str_replace("é","e",utf8_decode($lettersAmount[1]))),
@@ -273,11 +273,11 @@ class SalesController extends AbstractController
             $lettersAmount[1] = "ET". $lettersAmount[1]." centimes";
         }
         $data = [
-            'imageSrc'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/logo_main.png'),
-            'imageSrcNew'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/logo_main_new.png'),
+            'imageSrc'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/logo_main.png'),
+            'imageSrcNew'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/logo_main_new.png'),
             'sales'         => $sale,
             'paymentMode'         => $paymentMode,
-            'pdf_frame'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/print_frame.png'),
+            'pdf_frame'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/print_frame.png'),
             'amountText'         => strtoupper(str_replace("é","e",utf8_decode("$lettersAmount[0] DIRHAMS"))). strtoupper(str_replace("é","e",utf8_decode($lettersAmount[1]))),
         ];
         $html =  $this->renderView('models/bl/pdf.html.twig', $data);

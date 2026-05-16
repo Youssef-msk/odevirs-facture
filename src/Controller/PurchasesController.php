@@ -148,12 +148,12 @@ class PurchasesController extends AbstractController
             $lettersAmount[1] = "ET". $lettersAmount[1]." centimes";
         }
         $data = [
-            'imageSrc'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/logo_main.png'),
-            'imageSrcNew'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/logo_main_new.png'),
+            'imageSrc'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/logo_main.png'),
+            'imageSrcNew'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/logo_main_new.png'),
             'purchases'         => $purchases,
             'purchasesProducts'         => $this->productsRepository->findBy(["purchases" => $purchases], ["id" => "ASC"]),
             'paymentMode'         => $paymentMode,
-            'pdf_frame'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/print_frame.png'),
+            'pdf_frame'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/ZAGLOBALTRADE/logo/print_frame.png'),
             'amountText'         => strtoupper(str_replace("é","e",utf8_decode("$lettersAmount[0] DIRHAMS"))). strtoupper(str_replace("é","e",utf8_decode($lettersAmount[1]))),
         ];
         $html =  $this->renderView('models/purchases/pdf.html.twig', $data);
