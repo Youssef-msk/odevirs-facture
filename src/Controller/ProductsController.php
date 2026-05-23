@@ -43,7 +43,7 @@ class ProductsController extends AbstractController
             ->getQuery()
             ->getSingleScalarResult();
 
-        $product->setRef("OD-".$count + 1000 + 1);
+        $product->setRef("ZA-".$count + 1000 + 1);
         $form = $this->createForm(ProductsType::class, $product);
         $form->handleRequest($request);
 

@@ -10,86 +10,106 @@
         padding: 0 !important;
     }
 </style>
-<body style="font-family: Verdana,sans-serif">
-<div class="pdf-header" style="display: flex;align-items: center;border-bottom: 2px solid #000;font-family: Arial, sans-serif;">
-    <table style="height: 56px;" border="0"  cellspacing="0" cellpadding="0">
-        <tbody>
-        <tr>
-            <td>
-                <img src="{{ pdf_frame }}" width="auto">
-            </td>
-        </tr>
-        </tbody>
-    </table>
+<body>
+<div class="pdf-header" style="display: flex;align-items: center;font-family: Arial, sans-serif;">
+<table style="height: 65px;" width="auto">
+    <tbody>
+    <tr>
+        <td style="width: 700px;max-width: 700px;"><img src="{{ pdf_frame }}" width="700px"></td>
+        <td style="width: 60px;"> </td>
+        <td style="width: 60px;"> </td>
+    </tr>
+    </tbody>
+</table>
+</div>
+<br>
+<table style="width:100%; border-collapse:collapse; font-family:Arial, sans-serif;">
+    <tr>
+        <!-- COLONNE GAUCHE -->
+        <td style="width:50%; vertical-align:top; padding-right:10px;">
+            <table style="width:100%; border:none;padding:12px;">
+                <!-- FACTURE -->
+                <tr>
+                    <td style="border:1px solid #000; padding:8px; border-radius:12px;">
+                        <span style="font-weight:bold;">FACTURE N°</span> {{ sales.invoiceNumber }}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border:1px solid #000; padding:8px; border-radius:12px;">
+                        <span style="font-weight:bold;">Date : </span> {{ sales.createdAt|date('d/m/Y') }}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border:1px solid #000; padding:8px; border-radius:12px;">
+                        <span style="font-weight:bold;">Bon de livraison : </span> {{ sales.reference }}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border:1px solid #000; padding:8px; border-radius:12px;">
+                        <span style="font-weight:bold;">Bon de&nbsp;commande : </span> {{ sales.bonCommande }}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border:1px solid #000; padding:8px; border-radius:12px;">
+                        <span style="font-weight:bold;">Date Echéance: : </span> {{ sales.echeance|date("d/m/Y") }}
+                    </td>
+                </tr>
+            </table>
+        </td>
+        <!-- COLONNE DROITE -->
+        <td style="width:50%; vertical-align:top; padding-left:10px;">
+            <table style="width:100%; border:2px solid #000; border-radius:12px; padding:12px;">
+                <tr>
+                    <td>
+                        <div style="font-size:18px; font-weight:bold; margin-bottom:8px;">
+                            {{ sales.customer.company }}
+                        </div>
+                        <div style="margin-bottom:6px;">
+                            {% if sales.customer.adresse and sales.customer.ville %}
+                                {{ sales.customer.adresse }}, {{ sales.customer.ville }} {{ sales.customer.zipcode }}
+                            {% endif %}
+                        </div>
+                        <div>
+                            <strong>ICE :</strong> {% if sales.customer.ice and sales.customer.ice != "" %}
+                                {{ sales.customer.ice }}
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </td>
+
+    </tr>
+</table>
+<br>
+
+<!-- TITRE -->
+<div style="font-family:Arial, sans-serif; font-size:14px; margin-bottom:10px;">
+    <strong>Bon de livraison – {{ sales.reference }} du {{ sales.createdAt|date('d/m/Y') }}</strong>
 </div>
 
-<div class="content">
-    <table style="height: 230px;" width="571">
-        <tbody>
-        <tr>
-            <td style="width: 326.875px;font-size: 25px;" colspan="4"><strong>FACTURE</strong></td>
-            <td style="width: 80.9688px;">&nbsp;</td>
-            <td style="width: 80.9688px;">&nbsp;</td>
-            <td style="width: 81.1875px;">&nbsp;</td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">N° :&nbsp;{{ sales.invoiceNumber }}</td>
-            <td style="width: 243.125px;" colspan="3">&nbsp;</td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">Date : {{ sales.createdAt|date('d/m/Y') }}</td>
-            <td style="width: 243.125px;" colspan="3">{{ sales.customer.company }}</td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">Bon de livraison : {{ sales.reference }}</td>
-            <td style="width: 243.125px;" colspan="3">
-                {% if sales.customer.ice and sales.customer.ice != "" %}
-                    ICE : {{ sales.customer.ice }}
-                {% endif %}
-            </td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">Bon de&nbsp;commande : {{ sales.bonCommande }}</td>
-            <td style="width: 243.125px; text-align: left; vertical-align: top;" colspan="3" rowspan="3">
-                {% if sales.customer.adresse and sales.customer.ville %}
-                    {{ sales.customer.adresse }}, {{ sales.customer.ville }} {{ sales.customer.zipcode }}
-                {% endif %}
-
-                {% if sales.customer.adresse %}
-                    {{ sales.customer.adresse }}
-                {% endif %}
-            </td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">Date Echéance: {{ sales.echeance|date("d/m/Y") }}</td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">&nbsp;</td>
-        </tr>
-        </tbody>
-    </table>
-</div>
+<!-- TABLEAU PRINCIPAL -->
 <table style="height: 150px; width: 750px; border-color: black;border-radius: 7px;border-collapse: collapse;border: 1px" border="1" cellpadding="5>
     <tbody>
     <tr style="height: px;">
-        <td style="width: 62px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">&nbsp;R&eacute;f&eacute;rence</td>
-        <td style="width: 290px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">DESIGNATION</td>
-        <td style="width: 71px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">&nbsp;MARQUE</td>
-        <td style="width: 54.1562px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;QTE</td>
-        <td style="width: 90px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;PU TTC</td>
-        <td style="width: 90px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;PT TTC</td>
+<td style="width: 62px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">&nbsp;R&eacute;f&eacute;rence</td>
+<td style="width: 290px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">DESIGNATION</td>
+<td style="width: 71px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">&nbsp;MARQUE</td>
+<td style="width: 54.1562px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;QTE</td>
+<td style="width: 90px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;PU TTC</td>
+<td style="width: 90px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;PT TTC</td>
+</tr>
+{% for itemProduct in sales.salesProducts %}
+    <tr style="height: 21px;">
+        <td style="width: 62px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ itemProduct.product.ref }}</td>
+        <td style="width: 290px; height: 21px;border-collapse: collapse;border-color: black;padding-left: 5px">{{ itemProduct.product.name|capitalize }}</td>
+        <td style="width: 71px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ itemProduct.product.brand|upper }}</td>
+        <td style="width: 54.1562px; height: 21px;border-collapse: collapse;border-color: black;vertical-align: middle;text-align: center;">{{ itemProduct.quantity }}</td>
+        <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ itemProduct.priceTtc|number_format(2, ',',' ') }}</td>
+        <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ itemProduct.priceTotalTtc|number_format(2, ',',' ') }}</td>
     </tr>
-    {% for itemProduct in sales.salesProducts %}
-        <tr style="height: 21px;">
-            <td style="width: 62px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ itemProduct.product.ref }}</td>
-            <td style="width: 290px; height: 21px;border-collapse: collapse;border-color: black;padding-left: 5px">{{ itemProduct.product.name|capitalize }}</td>
-            <td style="width: 71px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ itemProduct.product.brand|upper }}</td>
-            <td style="width: 54.1562px; height: 21px;border-collapse: collapse;border-color: black;vertical-align: middle;text-align: center;">{{ itemProduct.quantity }}</td>
-            <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ itemProduct.priceTtc|number_format(2, ',',' ') }}</td>
-            <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ itemProduct.priceTotalTtc|number_format(2, ',',' ') }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
+{% endfor %}
+</tbody>
 </table>
 <table style="height: 52px; width: 750px;">
     <tbody>
@@ -113,18 +133,16 @@
     </tr>
     </tbody>
 </table>
+
+
 <div class="footer" style="position: fixed;bottom: 0;">
     <table style="height: 47px;border-collapse: collapse;" width="571" cellspacing="5" cellpadding="6">
         <tbody>
         <tr style="border-bottom: 1pt solid yellowgreen;">
             <td style="width: 570px; text-align: left; vertical-align: middle;">
-                <p><strong>MODE DE PAIEMENT :</strong></p>
-                <p>{{ paymentMode[sales.paymentMode] }} : {{ (sales.paymentMode == "2" or sales.paymentMode == "1") ? sales.paymentReference : "" }} </p>
-                <p><strong>CONDITIONS :</strong></p>
-                <p>Le client doit v&eacute;rifier et contr&ocirc;ler sa marchandise, aucune r&eacute;clamation ne sera accept&eacute;e apr&egrave;s enl&egrave;vement.</p>
-                <p>Nos produits ne sont ni repris ni &eacute;chang&eacute;s.</p>
-                <p><strong>NOTES :</strong></p>
-                <p>Nous vous remercions de votre confiance.</p>
+                <p><strong>Coordonnées bancaires :</strong></p>
+                <p> N° compte: 011794000031210000653791</p>
+                <p> Ouvert chez: Bank Of Africa</p>
             </td>
         </tr>
         <tr>
@@ -136,5 +154,6 @@
         </tbody>
     </table>
 </div>
+
 </body>
 </html>

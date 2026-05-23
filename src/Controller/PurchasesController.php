@@ -221,7 +221,7 @@ class PurchasesController extends AbstractController
                         ->getQuery()
                         ->getSingleScalarResult();
                     $productItem = new Products();
-                    $productItem->setRef("OD-".$count + 1000 + 1);
+                    $productItem->setRef("ZA-".$count + 1000 + 1);
 
                 }
 

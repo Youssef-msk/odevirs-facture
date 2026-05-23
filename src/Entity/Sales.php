@@ -65,7 +65,7 @@ class Sales
     private ?string $echeance = null;
 
     #[ORM\Column(length: 255)]
-    private ?int $invoiceNumber = null;
+    private ?string $invoiceNumber = null;
 
     #[ORM\Column]
     private ?bool $generatedInvoice = null;
@@ -263,12 +263,12 @@ class Sales
         return $this;
     }
 
-    public function getInvoiceNumber(): ?int
+    public function getInvoiceNumber(): ?string
     {
         return $this->invoiceNumber;
     }
 
-    public function setInvoiceNumber(int $invoiceNumber): self
+    public function setInvoiceNumber(string $invoiceNumber): self
     {
         $this->invoiceNumber = $invoiceNumber;
 
