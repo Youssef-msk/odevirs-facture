@@ -171,14 +171,28 @@ class SalesController extends AbstractController
     {
         $isGeneratedInvoice = $sale->isGeneratedInvoice();
         if(!$isGeneratedInvoice){
+            $year = date('y');
             //max refs
-            $max = $salesRepository->createQueryBuilder('e')
-                ->select('MAX(e.invoiceNumber)')
-                ->andWhere("e.invoiceNumber != 0 ")
+            $lastInvoice = $salesRepository->createQueryBuilder('e')
+                ->select('e.invoiceNumber')
+                ->andWhere("e.generatedInvoice = 1 ")
+                ->orderBy('e.id', 'DESC')
+                ->setMaxResults(1)
                 ->getQuery()
-                ->getSingleScalarResult();
+                ->getOneOrNullResult();
+            $last = $lastInvoice ? $lastInvoice["invoiceNumber"] : null;
+            if ($last) {
+                // Extraire la partie numérique après "/"
+                $lastNumber = intval(substr($last, strpos($last, '/') + 1));
+                $nextNumber = $lastNumber + 1;
+            } else {
+                $nextNumber = 1; // première facture
+            }
 
-            $sale->setInvoiceNumber($max + 1);
+            $nextNumberFormatted = str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+            $numeroFacture = "F{$year}/{$nextNumberFormatted}";
+
+            $sale->setInvoiceNumber($numeroFacture);
             $sale->setGeneratedInvoice(1);
             $salesRepository->save($sale,true);
         }
