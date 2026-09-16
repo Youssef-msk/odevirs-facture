@@ -19,19 +19,19 @@ class Agent extends Fixture
     public function load(ObjectManager $manager): void
     {
         $user = new AppUser();
-        $user->setEmail("meskineyoussef13@gmail.com");
+        $user->setEmail("zakaria@gmail.com");
         $user->setPassword(
             $this->userPasswordHasherInterface->hashPassword(
-                $user, "123456789"
+                $user, "b.zakaria@3de_"
             )
         );
 
         $user->setCreatedAt(new \DateTimeImmutable());
         $user->setUpdatedAt(new \DateTimeImmutable());
 
-        $user->setFirstName("Youssef");
-        $user->setLastName("Meskine");
-        $user->setUsername("YMESKINE");
+        $user->setFirstName("Zakaria");
+        $user->setLastName("Benmassaoud");
+        $user->setUsername("b.zakaria");
 
         $manager->persist($user);
         $manager->flush();

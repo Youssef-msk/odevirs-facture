@@ -1,133 +1,296 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta charset="UTF-8">
     <title>Facture</title>
-</head>
-<style>
-    @page {
-        margin: 10px !important;
-        padding: 0 !important;
-    }
-</style>
-<body style="font-family: Verdana,sans-serif">
-<div class="pdf-header" style="display: flex;align-items: center;border-bottom: 2px solid #000;font-family: Arial, sans-serif;">
-    <table style="height: 56px;" border="0"  cellspacing="0" cellpadding="0">
-        <tbody>
-        <tr>
-            <td>
-                <img src="{{ pdf_frame }}" width="auto">
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</div>
-<div class="content">
-    <table style="height: 230px;" width="571">
-        <tbody>
-        <tr>
-            <td style="width: 326.875px;font-size: 25px;" colspan="4"><strong>{{ "Bon de livraison"|upper }}</strong></td>
-            <td style="width: 80.9688px;">&nbsp;</td>
-            <td style="width: 80.9688px;">&nbsp;</td>
-            <td style="width: 81.1875px;">&nbsp;</td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">N° :&nbsp;{{ sales.reference }}</td>
-            <td style="width: 243.125px;" colspan="3">&nbsp;</td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">Date : {{ sales.createdAt|date('d/m/Y') }}</td>
-            <td style="width: 243.125px;" colspan="3">{{ sales.customer.company }}</td>
-        </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">Bon de&nbsp;commande : {{ sales.bonCommande }}</td>
-            <td style="width: 243.125px; text-align: left; vertical-align: top;" colspan="3" rowspan="3">
-                {% if sales.customer.adresse and sales.customer.ville %}
-                    {{ sales.customer.adresse }}, {{ sales.customer.ville }} {{ sales.customer.zipcode }}
-                {% endif %}
 
-                {% if sales.customer.adresse %}
-                    {{ sales.customer.adresse }}
-                {% endif %}
-            </td>
-        </tr>
+    <style>
+        @page {
+            margin: 20px !important;
+            padding: 0 !important;
+        }
+
+        body{
+            font-family: Arial, sans-serif;
+            font-size:12px;
+            color:#222;
+        }
+
+        .container{
+            width:100%;
+        }
+
+        .header{
+            width:100%;
+            margin-bottom:20px;
+        }
+
+        .logo{
+            float:left;
+            width:40%;
+        }
+
+        .logo img{
+            height:80px;
+        }
+
+        .doc-info{
+            float:right;
+            width:40%;
+            text-align:right;
+        }
+
+        .doc-info h1{
+            margin:0;
+            color:#17245c;
+            font-size:30px;
+        }
+
+        .clear{
+            clear:both;
+        }
+
+        .addresses{
+            margin-top:20px;
+            width:100%;
+        }
+
+        .box{
+            width:44%;
+            border:1px solid #ccc;
+            padding:15px;
+            min-height:140px;
+        }
+
+        .left-box{
+            float:left;
+        }
+
+        .right-box{
+            float:right;
+        }
+
+        .box-title{
+            margin-bottom:10px;
+            font-size:18px;
+            font-weight:bold;
+            color:#17245c;
+        }
+
+        .table-products{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:20px;
+        }
+
+        .table-products th{
+            border:1px solid #999;
+            background:#f3f3f3;
+            padding:8px;
+            text-align:left;
+        }
+
+        .table-products td{
+            border:1px solid #999;
+            padding:8px;
+        }
+
+        .text-right{
+            text-align:right;
+        }
+
+        .total-section{
+            width:40%;
+            float:right;
+            margin-top:15px;
+        }
+
+        .total-section table{
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        .total-section td{
+            padding:6px;
+        }
+
+        .total-row{
+            background:#efefef;
+        }
+
+        .bank-info{
+            width:50%;
+            float:left;
+            margin-top:20px;
+        }
+
+        .signature{
+            width:40%;
+            float:right;
+            margin-top:20px;
+        }
+
+        .signature-box{
+            border:1px solid #999;
+            height:90px;
+            margin-top:10px;
+        }
+
+        .footer{
+            position:fixed;
+            bottom:15px;
+            left:0;
+            right:0;
+            text-align:center;
+            font-size:11px;
+            color:#555;
+        }
+
+        .page-number{
+            float:right;
+        }
+
+
+    </style>
+
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo">
+            <img src="{{ imageSrc }}">
+        </div>
+
+        <div class="doc-info">
+            <h2>{{ "Bon de livraison"|upper }} {{ sales.reference }}</h2>
+            <div>Date : {{ sales.createdAt|date('d/m/Y') }}</div>
+            <div>Bon de livraison : {{ sales.reference }}</div>
+            <div>Code client : CL{{ sales.customer.id }}</div>
+        </div>
+        <div class="clear"></div>
+    </div>
+
+    <!-- ADRESSES -->
+    <div class="addresses">
+        <div class="box left-box">
+            <div class="box-title">ZA GLOBAL TRADE</div>
+            OASIS OFFICES LATITUDES,ROUTE DE L'OASIS<br>
+            BUREAU 304 MAARIF, CASABLANCA<br>
+            ICE : 003920801000002<br><br>
+
+            Tél : +212 663 663 650<br>
+            Email : contact@zaglobaltrade.com<br>
+        </div>
+
+        <div class="box right-box">
+            <div class="box-title">{{ sales.customer.company }}</div>
+            {% if sales.customer.adresse and sales.customer.ville %}
+                {{ sales.customer.adresse }}<br>
+                {{ sales.customer.zipcode }}<br>
+                {{ sales.customer.ville }}<br><br>
+            {% endif %}
+
+            ICE : {% if sales.customer.ice and sales.customer.ice != "" %}
+                {{ sales.customer.ice }}
+            {% endif %}
+        </div>
+
+        <div class="clear"></div>
+    </div>
+
+
+    <!-- PRODUITS -->
+    <table class="table-products">
+        <thead>
         <tr>
-            <td style="width: 326.875px;" colspan="4">Date Echéance: {{ sales.echeance|date("d/m/Y") }}</td>
+            <th width="55%">DESIGNATION</th>
+            <th width="10%">QTE</th>
+            <th width="10%">PU HT</th>
+            <th width="15%">MONTANT HT</th>
         </tr>
-        <tr>
-            <td style="width: 326.875px;" colspan="4">&nbsp;</td>
-        </tr>
-        </tbody>
-    </table>
-</div>
-<table style="height: 150px; width: 700px; border-color: black;border-radius: 7px;border-collapse: collapse;border: 1px" border="1" cellpadding="5>
-    <tbody>
-    <tr style="height: px;">
-        <td style="width: 62px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">&nbsp;R&eacute;f&eacute;rence</td>
-        <td style="width: 200px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">DESIGNATION</td>
-        <td style="width: 71px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white;">&nbsp;MARQUE</td>
-        <td style="width: 54.1562px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;QTE</td>
-        <td style="width: 90px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;PU HT</td>
-        <td style="width: 90px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;PU TTC</td>
-        <td style="width: 90px; height: 21.4688px; background-color: #2f5496; text-align: center; vertical-align: middle;color: white">&nbsp;PT TTC</td>
-    </tr>
-    {% for itemProduct in sales.salesProducts %}
-        <tr style="height: 21px;">
-            <td style="width: 62px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ itemProduct.product.ref }}</td>
-            <td style="width: 250px; height: 21px;border-collapse: collapse;border-color: black;padding-left: 5px">{{ itemProduct.product.name|capitalize }}</td>
-            <td style="width: 71px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ itemProduct.product.brand|upper }}</td>
-            <td style="width: 54.1562px; height: 21px;border-collapse: collapse;border-color: black;vertical-align: middle;text-align: center;">{{ itemProduct.quantity }}</td>
-            <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ itemProduct.priceHt|number_format(2, ',',' ') }}</td>
-            <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ itemProduct.priceTtc|number_format(2, ',',' ') }}</td>
-            <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ itemProduct.priceTotalTtc|number_format(2, ',',' ') }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-<table style="height: 52px; width: 750px;">
-    <tbody>
-    <tr style="height: 25px;">
-        <td style="width: 402.859px; height: 25px;" colspan="4">&nbsp;</td>
-        <td style="width: 185.5px; height: 25px;text-align: right;">TOTAL HT :</td>
-        <td style="width: 140.5px; height: 25px; text-align: right;">{{ sales.amoutTotalHt|number_format(2, ',',' ') }} DH</td>
-    </tr>
-    <tr style="height: 25px;">
-        <td style="width: 387.859px; height: 25px;" colspan="4">&nbsp;</td>
-        <td style="width: 185.5px; height: 25px;text-align: right;">TVA (20%) :</td>
-        <td style="width: 140.5px; height: 25px; text-align: right;">{{ sales.amountTotalTaxe|number_format(2, ',',' ') }} DH</td>
-    </tr>
-    <tr style="height: 25px;">
-        <td style="width: 387.859px; height: 25px;" colspan="4">ARRETE LA PRESENTE FACTURE A LA SOMME DE:</td>
-        <td style="width: 185.5px; height: 25px;text-align: right;">Montant NET TTC (MAD):</td>
-        <td style="width: 140.5px; height: 25px; text-align: right;">{{ sales.amountTotalTtc|number_format(2, ',',' ') }} DH</td>
-    </tr>
-    <tr style="height: 25px;">
-        <td style="width: 402.859px; height: 25px;" colspan="6">{{ amountText|lower }} toutes taxes comprises.</td>
-    </tr>
-    </tbody>
-</table>
-<div class="footer" style="position: fixed;bottom: 0;">
-    <table style="height: 47px;border-collapse: collapse;" width="571" cellspacing="5" cellpadding="6">
+        </thead>
+
         <tbody>
-        <tr style="border-bottom: 1pt solid yellowgreen;">
-            <td style="width: 570px; text-align: left; vertical-align: middle;">
-                <p><strong>MODE DE PAIEMENT :</strong></p>
-                <p>{{ paymentMode[sales.paymentMode] }} : {{ (sales.paymentMode == "2" or sales.paymentMode == "1") ? sales.paymentReference : "" }} </p>
-                <p><strong>CONDITIONS :</strong></p>
-                <p>Le client doit v&eacute;rifier et contr&ocirc;ler sa marchandise, aucune r&eacute;clamation ne sera accept&eacute;e apr&egrave;s enl&egrave;vement.</p>
-                <p>Nos produits ne sont ni repris ni &eacute;chang&eacute;s.</p>
-                <p><strong>NOTES :</strong></p>
-                <p>Nous vous remercions de votre confiance.</p>
-            </td>
-        </tr>
+        {% for itemProduct in sales.salesProducts %}
+            <tr {% if loop.last %}style="border-bottom: none;" {% endif %}>
+                <td {% if loop.last %}style="border-bottom: none;" {% endif %}>{{ itemProduct.product.name|capitalize }}</td>
+                <td class="text-right" {% if loop.last %}style="border-bottom: none;" {% endif %}>{{ itemProduct.quantity }}</td>
+                <td class="text-right" {% if loop.last %}style="border-bottom: none;" {% endif %}>{{ itemProduct.priceHt|number_format(2, ',',' ') }}</td>
+                <td class="text-right"  {% if loop.last %}style="border-bottom: none;" {% endif %}>{{ itemProduct.priceTotalHt|number_format(2, ',',' ') }}</td>
+            </tr>
+        {% endfor %}
+        <!-- lignes vides -->
         <tr>
-            <td style="width: 570px; text-align: center; vertical-align: middle;">
-                <p>OASIS OFFICES LATITUDES,ROUTE DE L'OASIS, BUREAU 304 MAARIF, CASABLANCA &ndash; T&eacute;l :212663663650</p>
-                <p>E-mail : contact@zaglobaltrade.com R.C : 720249 - I.F : 71960530 - C.N.S.S : 6671347 - T.P : 33008709 - I.C.E : 003920801000002</p>
-            </td>
+            <td colspan="4" style="height:300px;"></td>
         </tr>
         </tbody>
     </table>
+
+    <!-- BANQUE -->
+    <div class="bank-info">
+        <strong>Règlement par virement bancaire :</strong><br><br>
+        Banque : Bank Of Africa<br>
+        RIB : 011794000031210000653791 <br>
+    </div>
+
+    <!-- TOTAUX -->
+    <div class="total-section">
+
+        <table>
+
+            <tr class="total-row">
+                <td>Total HT</td>
+                <td class="text-right">{{ sales.amoutTotalHt|number_format(2, ',',' ') }} DH</td>
+            </tr>
+
+            <tr class="total-row">
+                <td>TVA 20%</td>
+                <td class="text-right">{{ sales.amountTotalTaxe|number_format(2, ',',' ') }} DH</td>
+            </tr>
+
+            <tr class="total-row">
+                <td><strong>Total TTC</strong></td>
+                <td class="text-right">
+                    <strong>{{ sales.amountTotalTtc|number_format(2, ',',' ') }} DH</strong>
+                </td>
+            </tr>
+
+        </table>
+
+    </div>
+
+    <div class="clear"></div>
+
+    <!-- SIGNATURE -->
+    <div class="signature">
+
+        Cachet, Date, Signature et mention
+        "Bon pour Accord"
+
+        <div class="signature-box"></div>
+
+    </div>
+
+    <div class="clear"></div>
+
+
+</div>
+
+
+
+
+<!-- FOOTER -->
+<div class="footer">
+    R.C : 720249 -
+    I.F : 71960530 -
+    C.N.S.S : 6671347 -
+    ICE : 003920801000002
+    <span class="page-number">
+        1 / 1
+    </span>
 </div>
 </body>
 </html>

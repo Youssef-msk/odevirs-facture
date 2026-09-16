@@ -1,5 +1,6 @@
 parameters:
   app.secret: 4542316722d3533a15550074c9d4af77
+  base_path: ""
   kernel.root_dir: '%kernel.project_dir%'
   local_money_upper: 'DH'
   local_money_lower: 'dh'
