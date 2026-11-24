@@ -1,0 +1,425 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ isNew ? 'Nouveau devis' : 'Devis ' ~ estimate.reference }}{% endblock %}
+
+{% macro productLine(lineId, line) %}
+    {% set product = line ? line.product : null %}
+    <tr class="white-space-no-wrap estimate-line" data-line="{{ lineId }}">
+        <td style="min-width: 420px">
+            <div class="active-project-1 d-flex align-items-center mt-0">
+                <div class="h-avatar is-medium">
+                    <img class="avatar rounded line-picture" alt=""
+                         onerror="this.onerror=null;this.src='{{ asset('data/images/products/default.png') }}';"
+                         src="{{ product ? asset('data/images/products/' ~ product.picture) : asset('data/images/products/default.png') }}">
+                </div>
+                <div class="data-content w-100">
+                    <input type="text" class="form-control line-search" id="lineSearch{{ lineId }}">
+                    <small class="text-muted line-info">
+                        {% if product %}REF: {{ product.ref }} {% if product.brand %}— {{ product.brand }}{% endif %}{% endif %}
+                    </small>
+                    <input type="hidden" class="line-product-id" name="dataEstimateProducts[{{ lineId }}][id]" value="{{ product ? product.id : '' }}">
+                </div>
+            </div>
+        </td>
+        <td style="min-width: 90px">
+            <input type="number" min="1" step="1" class="form-control form-control-sm line-quantity" name="dataEstimateProducts[{{ lineId }}][quantity]" value="{{ line ? line.quantity : 1 }}">
+        </td>
+        <td style="min-width: 110px">
+            <input type="text" readonly class="form-control form-control-sm line-price-ht" value="{{ line ? line.priceHt|number_format(2, ',', '') : '0,00' }}">
+        </td>
+        <td style="min-width: 110px">
+            <input type="text" inputmode="decimal" class="form-control form-control-sm line-price-ttc" name="dataEstimateProducts[{{ lineId }}][priceTtc]" value="{{ line ? line.priceTtc|number_format(2, ',', '') : '0,00' }}">
+        </td>
+        <td style="min-width: 120px">
+            <input type="text" readonly class="form-control form-control-sm line-total-ttc" value="{{ line ? line.priceTotalTtc|number_format(2, ',', '') : '0,00' }}">
+        </td>
+        <td class="text-right">
+            <a class="badge bg-danger line-delete" href="#" title="Supprimer la ligne">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+            </a>
+        </td>
+    </tr>
+{% endmacro %}
+
+{% block body %}
+    {% import _self as macros %}
+    {% set locked = estimate.locked %}
+    <style>
+        .ms-res-ctn { z-index: 9999 !important; }
+        #estimateLines, #estimateLines td { overflow: visible !important; }
+        .table-responsive { overflow-x: visible !important; }
+    </style>
+
+    <div class="content-page">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb p-0 mb-0">
+                                <li class="breadcrumb-item"><a href="{{ path('app_estimate_index') }}">Devis</a></li>
+                                <li class="breadcrumb-item active" aria-current="page">{{ isNew ? 'Nouveau devis' : estimate.reference }}</li>
+                            </ol>
+                        </nav>
+                        <div class="d-flex flex-wrap">
+                            <a href="{{ path('app_estimate_index') }}" class="btn btn-outline-secondary btn-sm mr-2">Retour</a>
+                            {% if not isNew %}
+                                <a class="btn btn-primary btn-sm mr-2" href="{{ path('app_estimate_print', {'id': estimate.id}) }}" target="_blank">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="mr-1" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    Télécharger le devis
+                                </a>
+                                <a class="btn btn-outline-primary btn-sm mr-2" href="{{ path('app_estimate_duplicate', {'id': estimate.id, '_token': csrf_token('duplicate' ~ estimate.id)}) }}">Dupliquer</a>
+                                {% if locked %}
+                                    <a class="btn btn-outline-warning btn-sm" href="{{ path('app_sales_edit', {'id': estimate.sale.id}) }}">Consulter le bon de livraison généré</a>
+                                {% else %}
+                                    <a href="#" class="btn btn-success btn-sm" id="convertEstimate"
+                                       data-url="{{ path('app_estimate_generate', {'id': estimate.id, '_token': csrf_token('generate' ~ estimate.id)}) }}">
+                                        Convertir en bon de livraison
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-12 mb-3 d-flex flex-wrap justify-content-between align-items-center">
+                    <h4 class="font-weight-bold mb-0">
+                        {{ isNew ? 'Nouveau devis' : 'Devis ' ~ estimate.reference }}
+                        {% if not isNew %}<span class="badge bg-{{ estimate.statusBadge }} ml-2" style="font-size: 0.6em; vertical-align: middle">{{ estimate.statusLabel }}</span>{% endif %}
+                    </h4>
+                    {% if locked %}
+                        <div class="alert alert-warning mb-0 py-2" role="alert">Ce devis a été converti en bon de livraison : il est verrouillé.</div>
+                    {% elseif estimate.expired %}
+                        <div class="alert alert-danger mb-0 py-2" role="alert">La date de validité de ce devis est dépassée.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {{ form_start(form, {'attr': {'id': 'estimateForm'}}) }}
+            {{ form_widget(form._token) }}
+            <fieldset {{ locked ? 'disabled' : '' }}>
+                <div class="card">
+                    <div class="d-flex justify-content-between align-items-center p-3">
+                        <h5 class="font-weight-bold mb-0">Informations</h5>
+                        <button type="button" class="btn btn-secondary btn-sm" data-toggle="modal" data-target=".modal-add-customer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-1" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Ajouter un nouveau client
+                        </button>
+                    </div>
+                    <div class="card-body pt-0">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label font-weight-bold text-muted text-uppercase">Référence :</label>
+                                {{ form_widget(form.reference, {'attr': {'class': 'form-control'}}) }}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label font-weight-bold text-muted text-uppercase">Client :</label>
+                                {{ form_widget(form.customer, {'attr': {'class': 'form-select form-control choicesjsSelect2'}}) }}
+                                {{ form_errors(form.customer) }}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label font-weight-bold text-muted text-uppercase">Date :</label>
+                                <input type="date" name="estimateDate" class="form-control" value="{{ estimate.createdAt ? estimate.createdAt|date('Y-m-d') : 'now'|date('Y-m-d') }}">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label font-weight-bold text-muted text-uppercase">Valable jusqu'au :</label>
+                                {{ form_widget(form.validityDate, {'attr': {'class': 'form-control'}}) }}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label font-weight-bold text-muted text-uppercase">Statut :</label>
+                                {% if locked %}
+                                    <input type="text" class="form-control" value="{{ estimate.statusLabel }}" readonly>
+                                {% else %}
+                                    {{ form_widget(form.status, {'attr': {'class': 'form-select form-control'}}) }}
+                                {% endif %}
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label font-weight-bold text-muted text-uppercase">Mode paiement :</label>
+                                {{ form_widget(form.paymentMode, {'attr': {'class': 'form-select form-control'}}) }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label font-weight-bold text-muted text-uppercase">Commentaire :</label>
+                                {{ form_widget(form.comment, {'attr': {'class': 'form-control', 'placeholder': 'Commentaire ...'}}) }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body p-0">
+                        <div class="d-flex justify-content-between align-items-center p-3">
+                            <h5 class="font-weight-bold mb-0">Liste des produits</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table mb-0" id="estimateLines">
+                                <thead class="table-color-heading">
+                                <tr class="text-light">
+                                    <th scope="col"><label class="text-muted m-0">Produit</label></th>
+                                    <th scope="col"><label class="text-muted mb-0">Quantité</label></th>
+                                    <th scope="col"><label class="text-muted mb-0">PU HT (DH)</label></th>
+                                    <th scope="col"><label class="text-muted mb-0">PU TTC (DH)</label></th>
+                                    <th scope="col"><label class="text-muted mb-0">PT TTC (DH)</label></th>
+                                    <th scope="col" class="text-right"><span class="text-muted">Action</span></th>
+                                </tr>
+                                </thead>
+                                <tbody id="estimateLinesBody">
+                                {% for line in estimate.estimateProducts %}
+                                    {{ macros.productLine('l' ~ line.id, line) }}
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                            <p class="text-muted text-center my-3 {{ estimate.estimateProducts|length ? 'd-none' : '' }}" id="noLinesMessage">
+                                Aucun produit. Cliquez sur « Ajouter un produit ».
+                            </p>
+                        </div>
+                        <div class="p-3">
+                            {% if not locked %}
+                                <div class="d-flex justify-content-end mb-3">
+                                    <button class="btn btn-secondary btn-sm" type="button" id="addLine">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="mr-1">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                                        </svg>
+                                        Ajouter un produit
+                                    </button>
+                                </div>
+                            {% endif %}
+                            <div class="d-flex justify-content-end mb-2">TOTAL HT : <p class="ml-2 mb-0" id="totalHt">0,00</p></div>
+                            <div class="d-flex justify-content-end mb-2">TVA (20%) : <p class="ml-2 mb-0" id="totalTaxe">0,00</p></div>
+                            <div class="d-flex justify-content-end mb-2">Montant NET TTC (MAD) : <p class="ml-2 mb-0 font-weight-bold" id="totalTtc">0,00</p></div>
+                        </div>
+                        {% if not locked %}
+                            <div class="d-flex flex-wrap justify-content-between align-items-center p-4">
+                                <p class="mb-2" style="color: darkred">
+                                    Un devis n'impacte pas le stock. Le stock est décrémenté uniquement lors de la conversion en bon de livraison,<br>
+                                    après quoi le devis est verrouillé.
+                                </p>
+                                <button class="btn btn-primary px-4" type="submit">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="mr-1" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 019 9v.375M10.125 2.25A3.375 3.375 0 0113.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 013.375 3.375M9 15l2.25 2.25L15 12" />
+                                    </svg>
+                                    {{ isNew ? 'Créer le devis' : 'Sauvegarder' }}
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </fieldset>
+            {{ form_end(form, {'render_rest': false}) }}
+        </div>
+    </div>
+
+    <div class="modal fade modal-add-customer" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ajout nouveau client</h5>
+                    <button type="button" class="close button-modal-add-customer" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="estimateNewCustomer" method="post">
+                        <div class="form-group">
+                            <label for="company">Raison sociale:</label>
+                            <input type="text" class="form-control form-control-sm" name="newCustomer[company]" id="company">
+                        </div>
+                        <div class="form-group">
+                            <label for="ice">ICE:</label>
+                            <input type="text" class="form-control form-control-sm" name="newCustomer[ice]" id="ice">
+                        </div>
+                        <div class="form-group">
+                            <label for="adresse">Adresse:</label>
+                            <input type="text" class="form-control form-control-sm" name="newCustomer[adresse]" id="adresse">
+                        </div>
+                        <div class="form-group">
+                            <label for="tel">Téléphone:</label>
+                            <input type="text" class="form-control form-control-sm" name="newCustomer[tel]" id="tel">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-secondary" id="addNewCustomer">Sauvegarder</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <template id="lineTemplate">{{ macros.productLine('__LINE__', null) }}</template>
+{% endblock %}
+
+{% block javascriptfooter %}
+    <script>
+        (function () {
+            var TVA_RATE = 0.2;
+            var LOCKED = {{ locked ? 'true' : 'false' }};
+            var SEARCH_URL = "{{ path('app_estimate_product_search') }}";
+            var PICTURE_BASE = "{{ asset('data/images/products/') }}";
+            var DEFAULT_PICTURE = "{{ asset('data/images/products/default.png') }}";
+            var existingSelections = {
+                {% for line in estimate.estimateProducts %}
+                {% if line.product %}
+                "l{{ line.id }}": {{ {'id': line.product.id, 'name': line.product.name}|json_encode|raw }},
+                {% endif %}
+                {% endfor %}
+            };
+
+            function toNumber(value) {
+                var n = parseFloat((value || '').toString().replace(/\s/g, '').replace(/,/g, '.'));
+                return isNaN(n) ? 0 : n;
+            }
+
+            function fmt(n) {
+                return n.toFixed(2).replace('.', ',');
+            }
+
+            function recalcLine($row) {
+                var qty = Math.max(0, parseInt($row.find('.line-quantity').val(), 10) || 0);
+                var ttc = toNumber($row.find('.line-price-ttc').val());
+                $row.find('.line-price-ht').val(fmt(ttc / (1 + TVA_RATE)));
+                $row.find('.line-total-ttc').val(fmt(ttc * qty));
+                recalcTotals();
+            }
+
+            function recalcTotals() {
+                var total = 0;
+                $('#estimateLinesBody .line-total-ttc').each(function () {
+                    total += toNumber($(this).val());
+                });
+                var ht = total / (1 + TVA_RATE);
+                $('#totalTtc').text(fmt(total));
+                $('#totalHt').text(fmt(ht));
+                $('#totalTaxe').text(fmt(total - ht));
+                $('#noLinesMessage').toggleClass('d-none', $('#estimateLinesBody .estimate-line').length > 0);
+            }
+
+            function selectedProductIds() {
+                var ids = [0];
+                $('#estimateLinesBody .line-product-id').each(function () {
+                    if ($(this).val()) { ids.push($(this).val()); }
+                });
+                return ids.join(',');
+            }
+
+            function fillLine($row, product) {
+                if (product) {
+                    $row.find('.line-product-id').val(product.id);
+                    $row.find('.line-price-ttc').val(fmt(toNumber(product.price)));
+                    $row.find('.line-info').text('REF: ' + (product.ref || '') + (product.brand ? ' — ' + product.brand : '')
+                        + (parseInt(product.quantity, 10) > 0 ? '' : ' (hors stock)'));
+                    $row.find('.line-picture').attr('src', product.picture ? PICTURE_BASE + product.picture : DEFAULT_PICTURE);
+                } else {
+                    $row.find('.line-product-id').val('');
+                    $row.find('.line-price-ttc').val('0,00');
+                    $row.find('.line-info').text('');
+                    $row.find('.line-picture').attr('src', DEFAULT_PICTURE);
+                }
+                recalcLine($row);
+            }
+
+            function initLine($row) {
+                var lineId = $row.data('line');
+                var ms = $('#lineSearch' + lineId).magicSuggest({
+                    data: SEARCH_URL + '?alreadySelectedProducts=' + selectedProductIds(),
+                    valueField: 'id',
+                    displayField: 'name',
+                    placeholder: 'Rechercher un produit',
+                    allowFreeEntries: false,
+                    maxSelection: 1,
+                    renderTo: 'body',
+                    disabled: LOCKED,
+                    renderer: function (data) {
+                        var picture = data.picture ? PICTURE_BASE + data.picture : DEFAULT_PICTURE;
+                        return '<div class="active-project-1 d-flex align-items-center mt-0"><div class="h-avatar is-medium">'
+                            + '<img class="avatar rounded" alt="" onerror="this.onerror=null;this.src=\'' + DEFAULT_PICTURE + '\'" src="' + picture + '" />'
+                            + '</div><div class="data-content"><div><span class="font-weight-bold">' + $('<div>').text(data.name).html()
+                            + '</span></div><p class="m-0 mt-1">REF: ' + $('<div>').text(data.ref || '').html()
+                            + ' — ' + fmt(toNumber(data.price)) + ' DH TTC</p></div></div>';
+                    }
+                });
+
+                if (existingSelections[lineId]) {
+                    ms.setSelection([existingSelections[lineId]]);
+                }
+
+                // Branché après setSelection pour ne pas écraser le prix déjà négocié des lignes existantes.
+                $(ms).on('selectionchange', function () {
+                    fillLine($row, this.getSelection()[0] || null);
+                });
+            }
+
+            $(document).ready(function () {
+                $('.choicesjsSelect2').select2({ placeholder: 'Séléctionner un client', allowClear: true });
+
+                $('#estimateLinesBody .estimate-line').each(function () { initLine($(this)); });
+                recalcTotals();
+
+                if (LOCKED) { return; }
+
+                $('#addLine').on('click', function () {
+                    var lineId = 'n' + Date.now() + Math.floor(Math.random() * 1000);
+                    var $row = $($('#lineTemplate').html().replace(/__LINE__/g, lineId));
+                    $('#estimateLinesBody').append($row);
+                    initLine($row);
+                    recalcTotals();
+                });
+
+                $('#estimateLinesBody')
+                    .on('input change', '.line-quantity, .line-price-ttc', function () {
+                        recalcLine($(this).closest('tr'));
+                    })
+                    .on('click', '.line-delete', function (e) {
+                        e.preventDefault();
+                        $(this).closest('tr').remove();
+                        recalcTotals();
+                    });
+
+                $('#estimateForm').on('submit', function (e) {
+                    if ($('#estimateLinesBody .line-product-id').filter(function () { return !$(this).val(); }).length) {
+                        e.preventDefault();
+                        swal('Sélectionnez un produit pour chaque ligne, ou supprimez les lignes vides.', '', 'error');
+                    }
+                });
+
+                $('#convertEstimate').on('click', function (e) {
+                    e.preventDefault();
+                    var url = $(this).data('url');
+                    swal({
+                        title: 'Convertir ce devis ?',
+                        text: 'Un bon de livraison va être créé avec les lignes enregistrées du devis et le stock sera décrémenté. Le devis sera ensuite verrouillé. Pensez à sauvegarder vos modifications avant.',
+                        icon: 'warning',
+                        buttons: ['Non', 'Oui, convertir']
+                    }).then(function (ok) {
+                        if (ok) { window.location.href = url; }
+                    });
+                });
+
+                $('#addNewCustomer').on('click', function () {
+                    $.ajax({
+                        type: 'POST',
+                        url: "{{ path('app_customers_sales_add') }}",
+                        data: $('#estimateNewCustomer').serialize(),
+                        success: function (response) {
+                            if (response === 'nok_rs') {
+                                swal('Raison sociale obligatoire', '', 'error');
+                                return;
+                            }
+                            swal('Client ajouté', '', 'success');
+                            $('.choicesjsSelect2').append(new Option(response.company, response.id, true, true)).trigger('change');
+                            $('#estimateNewCustomer').trigger('reset');
+                            $('.button-modal-add-customer').click();
+                        },
+                        error: function () {
+                            swal('Le champ Raison sociale est obligatoire', '', 'error');
+                        }
+                    });
+                });
+            });
+        })();
+    </script>
+{% endblock %}

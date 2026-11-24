@@ -16,12 +16,13 @@ class EstimateProducts
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne(inversedBy: 'EstimateProducts', fetch: 'EAGER')]
+    #[ORM\ManyToOne(fetch: 'EAGER')]
     private ?Products $product = null;
 
-    #[ORM\ManyToOne(inversedBy: 'EstimateProducts', fetch: 'EAGER')]
-    #[ORM\JoinColumn(nullable: false)]
-    private ?Estimate $sale = null;
+    // La colonne s'appelle "sale_id" depuis la migration initiale de la table.
+    #[ORM\ManyToOne(inversedBy: 'estimateProducts')]
+    #[ORM\JoinColumn(name: 'sale_id', nullable: false)]
+    private ?Estimate $estimate = null;
 
     #[ORM\Column]
     private ?int $quantity = null;
@@ -44,7 +45,6 @@ class EstimateProducts
     #[ORM\Column]
     private ?float $priceTotalTtc = null;
 
-
     public function getId(): ?int
     {
         return $this->id;
@@ -62,14 +62,14 @@ class EstimateProducts
         return $this;
     }
 
-    public function getSale(): ?Sales
+    public function getEstimate(): ?Estimate
     {
-        return $this->sale;
+        return $this->estimate;
     }
 
-    public function setSale(?Sales $sale): self
+    public function setEstimate(?Estimate $estimate): self
     {
-        $this->sale = $sale;
+        $this->estimate = $estimate;
 
         return $this;
     }
@@ -86,103 +86,75 @@ class EstimateProducts
         return $this;
     }
 
-    /**
-     * @return float|null
-     */
     public function getTaxe(): ?float
     {
         return $this->taxe;
     }
 
-    /**
-     * @param float|null $taxe
-     */
-    public function setTaxe(?float $taxe): void
+    public function setTaxe(?float $taxe): self
     {
         $this->taxe = $taxe;
+
+        return $this;
     }
 
-
-
-    /**
-     * @return float|null
-     */
-    public function getPriceHt(): ?float
-    {
-        return $this->priceHt;
-    }
-
-    /**
-     * @param float|null $priceHt
-     */
-    public function setPriceHt(?float $priceHt): void
-    {
-        $this->priceHt = $priceHt;
-    }
-
-    /**
-     * @return float|null
-     */
-    public function getPriceTotalHt(): ?float
-    {
-        return $this->priceTotalHt;
-    }
-
-    /**
-     * @param float|null $priceTotalHt
-     */
-    public function setPriceTotalHt(?float $priceTotalHt): void
-    {
-        $this->priceTotalHt = $priceTotalHt;
-    }
-
-    /**
-     * @return float|null
-     */
-    public function getPriceTtc(): ?float
-    {
-        return $this->priceTtc;
-    }
-
-    /**
-     * @param float|null $priceTtc
-     */
-    public function setPriceTtc(?float $priceTtc): void
-    {
-        $this->priceTtc = $priceTtc;
-    }
-
-    /**
-     * @return float|null
-     */
-    public function getPriceTotalTtc(): ?float
-    {
-        return $this->priceTotalTtc;
-    }
-
-    /**
-     * @param float|null $priceTotalTtc
-     */
-    public function setPriceTotalTtc(?float $priceTotalTtc): void
-    {
-        $this->priceTotalTtc = $priceTotalTtc;
-    }
-
-    /**
-     * @return string|null
-     */
     public function getTaxeType(): ?string
     {
         return $this->taxeType;
     }
 
-    /**
-     * @param string|null $taxeType
-     */
-    public function setTaxeType(?string $taxeType): void
+    public function setTaxeType(?string $taxeType): self
     {
         $this->taxeType = $taxeType;
+
+        return $this;
     }
 
+    public function getPriceHt(): ?float
+    {
+        return $this->priceHt;
+    }
 
+    public function setPriceHt(?float $priceHt): self
+    {
+        $this->priceHt = $priceHt;
+
+        return $this;
+    }
+
+    public function getPriceTotalHt(): ?float
+    {
+        return $this->priceTotalHt;
+    }
+
+    public function setPriceTotalHt(?float $priceTotalHt): self
+    {
+        $this->priceTotalHt = $priceTotalHt;
+
+        return $this;
+    }
+
+    public function getPriceTtc(): ?float
+    {
+        return $this->priceTtc;
+    }
+
+    public function setPriceTtc(?float $priceTtc): self
+    {
+        $this->priceTtc = $priceTtc;
+
+        return $this;
+    }
+
+    public function getPriceTotalTtc(): ?float
+    {
+        return $this->priceTotalTtc;
+    }
+
+    public function setPriceTotalTtc(?float $priceTotalTtc): self
+    {
+        $this->priceTotalTtc = $priceTotalTtc;
+
+        return $this;
+    }
 }

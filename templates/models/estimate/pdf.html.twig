@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>Devis {{ estimate.reference }}</title>
+</head>
+<style>
+    @page { margin: 10px !important; padding: 0 !important; }
+    body { font-family: Verdana, sans-serif; font-size: 12px; }
+    .lines { width: 750px; border-collapse: collapse; }
+    .lines th { background-color: #2f5496; color: white; text-align: center; padding: 5px; border: 1px solid black; }
+    .lines td { border: 1px solid black; padding: 4px 5px; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+</style>
+<body>
+<div style="border-bottom: 2px solid #000;">
+    {% if pdf_frame %}
+        <table border="0" cellspacing="0" cellpadding="0"><tr><td><img src="{{ pdf_frame }}" width="auto"></td></tr></table>
+    {% endif %}
+</div>
+
+<table style="width: 750px; margin-top: 10px; margin-bottom: 15px;">
+    <tbody>
+    <tr>
+        <td style="width: 400px; font-size: 25px;"><strong>DEVIS</strong></td>
+        <td>&nbsp;</td>
+    </tr>
+    <tr>
+        <td>N° : {{ estimate.reference }}</td>
+        <td><strong>{{ estimate.customer.company }}</strong></td>
+    </tr>
+    <tr>
+        <td>Date : {{ estimate.createdAt|date('d/m/Y') }}</td>
+        <td>{% if estimate.customer.ice %}ICE : {{ estimate.customer.ice }}{% endif %}</td>
+    </tr>
+    <tr>
+        <td>Valable jusqu'au : {{ estimate.validityDate ? estimate.validityDate|date('d/m/Y') : '-' }}</td>
+        <td style="vertical-align: top;" rowspan="2">
+            {{ estimate.customer.adresse }}{% if estimate.customer.ville %}, {{ estimate.customer.ville }} {{ estimate.customer.zipcode }}{% endif %}
+            {% if estimate.customer.phone %}<br>Tél : {{ estimate.customer.phone }}{% endif %}
+        </td>
+    </tr>
+    <tr>
+        <td>&nbsp;</td>
+    </tr>
+    </tbody>
+</table>
+
+<table class="lines">
+    <thead>
+    <tr>
+        <th style="width: 70px;">Référence</th>
+        <th>DESIGNATION</th>
+        <th style="width: 75px;">MARQUE</th>
+        <th style="width: 45px;">QTE</th>
+        <th style="width: 85px;">PU HT</th>
+        <th style="width: 85px;">PU TTC</th>
+        <th style="width: 90px;">PT TTC</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for line in estimate.estimateProducts %}
+        <tr>
+            <td class="center">{{ line.product ? line.product.ref }}</td>
+            <td>{{ line.product ? line.product.name|capitalize }}</td>
+            <td class="center">{{ line.product ? line.product.brand|upper }}</td>
+            <td class="center">{{ line.quantity }}</td>
+            <td class="right">{{ line.priceHt|number_format(2, ',', ' ') }}</td>
+            <td class="right">{{ line.priceTtc|number_format(2, ',', ' ') }}</td>
+            <td class="right">{{ line.priceTotalTtc|number_format(2, ',', ' ') }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<table style="width: 750px; margin-top: 5px;">
+    <tbody>
+    <tr>
+        <td style="width: 420px;">&nbsp;</td>
+        <td class="right">TOTAL HT :</td>
+        <td class="right" style="width: 140px;">{{ estimate.amoutTotalHt|number_format(2, ',', ' ') }} DH</td>
+    </tr>
+    <tr>
+        <td>&nbsp;</td>
+        <td class="right">TVA (20%) :</td>
+        <td class="right">{{ estimate.amountTotalTaxe|number_format(2, ',', ' ') }} DH</td>
+    </tr>
+    <tr>
+        <td>ARRÊTÉ LE PRÉSENT DEVIS À LA SOMME DE :</td>
+        <td class="right"><strong>Montant NET TTC (MAD) :</strong></td>
+        <td class="right"><strong>{{ estimate.amountTotalTtc|number_format(2, ',', ' ') }} DH</strong></td>
+    </tr>
+    <tr>
+        <td colspan="3">{{ amountText|capitalize }} toutes taxes comprises.</td>
+    </tr>
+    </tbody>
+</table>
+
+<div style="position: fixed; bottom: 0;">
+    <table style="width: 750px; border-collapse: collapse;" cellspacing="5" cellpadding="6">
+        <tbody>
+        <tr>
+            <td style="text-align: left; vertical-align: middle;">
+                {% if estimate.paymentMode and paymentModes[estimate.paymentMode] is defined %}
+                    <p><strong>MODE DE PAIEMENT :</strong> {{ paymentModes[estimate.paymentMode] }}</p>
+                {% endif %}
+                {% if estimate.comment %}
+                    <p><strong>NOTES :</strong> {{ estimate.comment }}</p>
+                {% endif %}
+                <p><strong>CONDITIONS :</strong></p>
+                <p>
+                    Ce devis est valable
+                    {% if estimate.validityDate %}jusqu'au {{ estimate.validityDate|date('d/m/Y') }}{% else %}30 jours à compter de sa date d'émission{% endif %}.
+                    Les prix sont indiqués en dirhams marocains, toutes taxes comprises.
+                    Bon pour accord : date, cachet et signature du client.
+                </p>
+                <p>Nous vous remercions de votre confiance.</p>
+            </td>
+        </tr>
+        <tr>
+            <td style="text-align: center; vertical-align: middle;">
+                <p>37, Lot ANNAKHIL ESC G4 ETG MA N&deg;6 -Casablanca &ndash; T&eacute;l :212664703721</p>
+                <p>E-mail :Odivers.ma@gmail.com R.C : 550961 - I.F : 52569878 - C.N.S.S : 4108063 - T.P : 33008709 - I.C.E : 003111969000080</p>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

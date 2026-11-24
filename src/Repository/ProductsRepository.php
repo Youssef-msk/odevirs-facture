@@ -78,6 +78,26 @@ class ProductsRepository extends ServiceEntityRepository
     }
 
     /**
+     * Recherche pour les devis : comme findByTerm mais sans filtre sur le stock.
+     */
+    public function findForEstimate(?string $term, ?string $alreadySelectedProducts): array
+    {
+        $excluded = array_filter(array_map('intval', explode(',', (string) $alreadySelectedProducts)));
+        $qb = $this->createQueryBuilder('p')
+            ->select("p.name as name,p.id,p.picture as picture,p.nameCommerciale, p.ref,p.rate,p.price,p.priceHt,p.brand,p.quantity")
+            ->andWhere("(p.nameCommerciale like :term or p.name like :term or p.ref like :term) and p.enabled = 1 and p.deleted = 0")
+            ->setParameter('term', '%'.$term.'%')
+            ->orderBy('p.id', 'DESC')
+            ->setMaxResults(15);
+
+        if ($excluded) {
+            $qb->andWhere($qb->expr()->notIn('p.id', ':excluded'))->setParameter('excluded', $excluded);
+        }
+
+        return $qb->getQuery()->getArrayResult();
+    }
+
+    /**
      * @return Products[] Returns an array of Products objects
      */
     public function findByTermObjects($term,$alreadySelectedProducts)

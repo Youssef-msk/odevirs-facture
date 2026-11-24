@@ -51,6 +51,7 @@ class Distributor
     public function __construct()
     {
         $this->products = new ArrayCollection();
+        $this->purchases = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -63,7 +64,7 @@ class Distributor
         return $this->company;
     }
 
-    public function setCompany(string $company): self
+    public function setCompany(?string $company): self
     {
         $this->company = $company;
 
@@ -75,7 +76,7 @@ class Distributor
         return $this->ice;
     }
 
-    public function setIce(string $ice): self
+    public function setIce(?string $ice): self
     {
         $this->ice = $ice;
 
@@ -87,7 +88,7 @@ class Distributor
         return $this->email;
     }
 
-    public function setEmail(string $email): self
+    public function setEmail(?string $email): self
     {
         $this->email = $email;
 
@@ -99,7 +100,7 @@ class Distributor
         return $this->phone;
     }
 
-    public function setPhone(string $phone): self
+    public function setPhone(?string $phone): self
     {
         $this->phone = $phone;
 
@@ -111,7 +112,7 @@ class Distributor
         return $this->adresse;
     }
 
-    public function setAdresse(string $adresse): self
+    public function setAdresse(?string $adresse): self
     {
         $this->adresse = $adresse;
 
@@ -123,7 +124,7 @@ class Distributor
         return $this->ville;
     }
 
-    public function setVille(string $ville): self
+    public function setVille(?string $ville): self
     {
         $this->ville = $ville;
 
@@ -135,7 +136,7 @@ class Distributor
         return $this->zipcode;
     }
 
-    public function setZipcode(string $zipcode): self
+    public function setZipcode(?string $zipcode): self
     {
         $this->zipcode = $zipcode;
 

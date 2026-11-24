@@ -6,13 +6,16 @@ use App\Entity\Distributor;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class DistributorType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('company')
+            ->add('company', null, [
+                'constraints' => [new NotBlank(['message' => 'La raison sociale est obligatoire.'])],
+            ])
             ->add('ice')
             ->add('email')
             ->add('phone')

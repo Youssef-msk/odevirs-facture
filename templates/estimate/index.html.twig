@@ -1,0 +1,108 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Devis{% endblock %}
+
+{% block body %}
+    <div class="content-page">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4">
+                        <h4 class="font-weight-bold">Devis</h4>
+                        <a href="{{ path('app_estimate_new') }}" class="btn btn-primary position-relative d-flex align-items-center justify-content-between">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-2" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                            Nouveau devis
+                        </a>
+                    </div>
+
+                    <div class="card card-block card-stretch">
+                        <div class="card-body p-0">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center p-3">
+                                <h5 class="font-weight-bold mb-2">Liste des devis</h5>
+                                <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Filtrer par statut">
+                                    <a href="{{ path('app_estimate_index') }}" class="btn {{ currentStatus is null ? 'btn-primary' : 'btn-outline-primary' }}">Tous</a>
+                                    {% for value, label in statusLabels %}
+                                        <a href="{{ path('app_estimate_index', {'status': value}) }}" class="btn {{ currentStatus == value ? 'btn-primary' : 'btn-outline-primary' }}">{{ label }}</a>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table data-table mb-0">
+                                    <thead class="table-color-heading">
+                                    <tr class="text-light">
+                                        <th scope="col"><label class="text-muted m-0">Référence</label></th>
+                                        <th scope="col"><label class="text-muted mb-0">Client</label></th>
+                                        <th scope="col" class="dates"><label class="text-muted mb-0">Date</label></th>
+                                        <th scope="col"><label class="text-muted mb-0">Validité</label></th>
+                                        <th scope="col"><label class="text-muted mb-0">Statut</label></th>
+                                        <th scope="col" class="text-right"><label class="text-muted mb-0">Total HT</label></th>
+                                        <th scope="col" class="text-right"><label class="text-muted mb-0">Total TTC</label></th>
+                                        <th scope="col" class="text-right"><span class="text-muted">Action</span></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for estimate in estimates %}
+                                        <tr class="white-space-no-wrap">
+                                            <td>
+                                                <a href="{{ path('app_estimate_edit', {'id': estimate.id}) }}" class="font-weight-bold">{{ estimate.reference }}</a>
+                                            </td>
+                                            <td>{{ estimate.customer.company }}</td>
+                                            <td data-order="{{ estimate.createdAt|date('Y-m-d') }}">{{ estimate.createdAt|date('d/m/Y') }}</td>
+                                            <td data-order="{{ estimate.validityDate ? estimate.validityDate|date('Y-m-d') : '' }}">
+                                                {% if estimate.validityDate %}
+                                                    <span class="{{ estimate.expired ? 'text-danger font-weight-bold' : '' }}">{{ estimate.validityDate|date('d/m/Y') }}</span>
+                                                    {% if estimate.expired %}<small class="text-danger d-block">Expiré</small>{% endif %}
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-{{ estimate.statusBadge }}">{{ estimate.statusLabel }}</span>
+                                            </td>
+                                            <td class="text-right">{{ estimate.amoutTotalHt|number_format(2, ',', ' ') }} DH</td>
+                                            <td class="text-right">{{ estimate.amountTotalTtc|number_format(2, ',', ' ') }} DH</td>
+                                            <td>
+                                                <div class="d-flex justify-content-end align-items-center">
+                                                    <a class="mr-2" data-toggle="tooltip" data-placement="top" title="Modifier" href="{{ path('app_estimate_edit', {'id': estimate.id}) }}">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="text-secondary" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                                        </svg>
+                                                    </a>
+                                                    <a class="mr-2" data-toggle="tooltip" data-placement="top" title="Télécharger PDF" href="{{ path('app_estimate_print', {'id': estimate.id}) }}" target="_blank">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="text-secondary" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                        </svg>
+                                                    </a>
+                                                    <a class="mr-2" data-toggle="tooltip" data-placement="top" title="Dupliquer" href="{{ path('app_estimate_duplicate', {'id': estimate.id, '_token': csrf_token('duplicate' ~ estimate.id)}) }}">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="text-secondary" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                        </svg>
+                                                    </a>
+                                                    {% if estimate.sale %}
+                                                        <a class="mr-2" data-toggle="tooltip" data-placement="top" title="Voir le bon de livraison" href="{{ path('app_sales_edit', {'id': estimate.sale.id}) }}">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" class="text-primary" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                                            </svg>
+                                                        </a>
+                                                    {% endif %}
+                                                    <a class="badge bg-danger delete-confirm" href="#" data-toggle="tooltip" data-placement="top" title="Supprimer" data-href="{{ path('app_estimate_delete', {'id': estimate.id, '_token': csrf_token('delete' ~ estimate.id)}) }}">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                        </svg>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

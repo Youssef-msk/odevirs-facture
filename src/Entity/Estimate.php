@@ -13,21 +13,54 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: EstimateRepository::class)]
 class Estimate
 {
-
     use CreatedAtTrait;
     use statusTrait;
+
+    public const STATUS_DRAFT = 'brouillon';
+    public const STATUS_SENT = 'envoye';
+    public const STATUS_ACCEPTED = 'accepte';
+    public const STATUS_REFUSED = 'refuse';
+    public const STATUS_CONVERTED = 'converti';
+
+    /** Statuts sélectionnables manuellement (le statut "converti" est posé par la conversion en BL). */
+    public const STATUS_CHOICES = [
+        'Brouillon' => self::STATUS_DRAFT,
+        'Envoyé' => self::STATUS_SENT,
+        'Accepté' => self::STATUS_ACCEPTED,
+        'Refusé' => self::STATUS_REFUSED,
+    ];
+
+    public const STATUS_LABELS = [
+        self::STATUS_DRAFT => 'Brouillon',
+        self::STATUS_SENT => 'Envoyé',
+        self::STATUS_ACCEPTED => 'Accepté',
+        self::STATUS_REFUSED => 'Refusé',
+        self::STATUS_CONVERTED => 'Converti en BL',
+    ];
+
+    public const STATUS_BADGES = [
+        self::STATUS_DRAFT => 'secondary',
+        self::STATUS_SENT => 'info',
+        self::STATUS_ACCEPTED => 'success',
+        self::STATUS_REFUSED => 'danger',
+        self::STATUS_CONVERTED => 'primary',
+    ];
+
+    /** Taux de TVA appliqué (identique aux BL / factures). */
+    public const TVA_RATE = 0.2;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne(inversedBy: 'sales', fetch: 'EAGER')]
+    #[ORM\ManyToOne(fetch: 'EAGER')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Customers $customer = null;
 
-    #[ORM\OneToMany(mappedBy: 'estimate', targetEntity: EstimateProducts::class)]
-    private Collection $EstimateProducts;
+    #[ORM\OneToMany(mappedBy: 'estimate', targetEntity: EstimateProducts::class, cascade: ['remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $estimateProducts;
 
     #[ORM\Column(length: 50)]
     private ?string $reference = null;
@@ -35,20 +68,32 @@ class Estimate
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $comment = null;
 
+    #[ORM\Column(length: 30, options: ['default' => self::STATUS_DRAFT])]
+    private string $status = self::STATUS_DRAFT;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $paymentMode = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $validityDate = null;
+
+    /** Bon de livraison (Sales) généré à partir de ce devis. */
+    #[ORM\OneToOne]
+    #[ORM\JoinColumn(name: 'sale_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Sales $sale = null;
 
     #[ORM\Column]
-    private ?float $amoutTotalHt = null;
+    private ?float $amoutTotalHt = 0;
 
     #[ORM\Column]
-    private ?float $amountTotalTaxe = null;
+    private ?float $amountTotalTaxe = 0;
 
     #[ORM\Column]
-    private ?float $amountTotalTtc = null;
-
+    private ?float $amountTotalTtc = 0;
 
     public function __construct()
     {
-        $this->EstimateProducts = new ArrayCollection();
+        $this->estimateProducts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -73,34 +118,24 @@ class Estimate
      */
     public function getEstimateProducts(): Collection
     {
-        return $this->EstimateProducts;
+        return $this->estimateProducts;
     }
 
-    public function addSalesProduct(EstimateProducts $salesProduct): self
+    public function addEstimateProduct(EstimateProducts $estimateProduct): self
     {
-        if (!$this->EstimateProducts->contains($salesProduct)) {
-            $this->EstimateProducts->add($salesProduct);
-            $salesProduct->setSale($this);
+        if (!$this->estimateProducts->contains($estimateProduct)) {
+            $this->estimateProducts->add($estimateProduct);
+            $estimateProduct->setEstimate($this);
         }
 
         return $this;
     }
 
-    public function removeSalesProduct(EstimateProducts $salesProduct): self
+    public function removeEstimateProduct(EstimateProducts $estimateProduct): self
     {
-        if ($this->EstimateProducts->removeElement($salesProduct)) {
-            // set the owning side to null (unless already changed)
-            if ($salesProduct->getSale() === $this) {
-                $salesProduct->setSale(null);
-            }
-        }
+        $this->estimateProducts->removeElement($estimateProduct);
 
         return $this;
-    }
-
-    public function removeAllSalesProduct()
-    {
-        $this->EstimateProducts->clear();
     }
 
     public function getReference(): ?string
@@ -120,13 +155,83 @@ class Estimate
         return $this->comment;
     }
 
-    public function setComment(string $comment): self
+    public function setComment(?string $comment): self
     {
         $this->comment = $comment;
 
         return $this;
     }
 
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function setStatus(?string $status): self
+    {
+        $this->status = $status ?? self::STATUS_DRAFT;
+
+        return $this;
+    }
+
+    public function getStatusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    public function getStatusBadge(): string
+    {
+        return self::STATUS_BADGES[$this->status] ?? 'secondary';
+    }
+
+    public function getPaymentMode(): ?string
+    {
+        return $this->paymentMode;
+    }
+
+    public function setPaymentMode(?string $paymentMode): self
+    {
+        $this->paymentMode = $paymentMode;
+
+        return $this;
+    }
+
+    public function getValidityDate(): ?\DateTimeImmutable
+    {
+        return $this->validityDate;
+    }
+
+    public function setValidityDate(?\DateTimeImmutable $validityDate): self
+    {
+        $this->validityDate = $validityDate;
+
+        return $this;
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->validityDate !== null
+            && !$this->isLocked()
+            && $this->validityDate < new \DateTimeImmutable('today');
+    }
+
+    public function getSale(): ?Sales
+    {
+        return $this->sale;
+    }
+
+    public function setSale(?Sales $sale): self
+    {
+        $this->sale = $sale;
+
+        return $this;
+    }
+
+    /** Un devis converti en BL n'est plus modifiable. */
+    public function isLocked(): bool
+    {
+        return $this->sale !== null;
+    }
 
     public function getAmoutTotalHt(): ?float
     {
@@ -164,4 +269,19 @@ class Estimate
         return $this;
     }
 
+    /** Recalcule les totaux à partir des lignes (TTC saisi, HT et TVA déduits). */
+    public function recalculateTotals(): self
+    {
+        $totalTtc = 0.0;
+        foreach ($this->estimateProducts as $line) {
+            $totalTtc += (float) $line->getPriceTotalTtc();
+        }
+        $totalHt = $totalTtc / (1 + self::TVA_RATE);
+
+        $this->amountTotalTtc = round($totalTtc, 2);
+        $this->amoutTotalHt = round($totalHt, 2);
+        $this->amountTotalTaxe = round($totalTtc - $totalHt, 2);
+
+        return $this;
+    }
 }
