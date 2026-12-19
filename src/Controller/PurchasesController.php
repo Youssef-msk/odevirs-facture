@@ -3,11 +3,13 @@
 namespace App\Controller;
 
 use App\Entity\Products;
+use App\Entity\ProductStockMovement;
 use App\Entity\Purchases;
 use App\Entity\Sales;
 use App\Entity\SalesProducts;
 use App\Form\PurchasesType;
 use App\Repository\ProductsRepository;
+use App\Repository\ProductStockMovementRepository;
 use App\Repository\PurchasesRepository;
 use DateTimeImmutable;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,11 +37,14 @@ class PurchasesController extends AbstractController
 
     private $productsRepository;
 
+    private ProductStockMovementRepository $stockMovementRepository;
 
-    public function __construct(KernelInterface $kernel,ProductsRepository $productsRepository)
+
+    public function __construct(KernelInterface $kernel,ProductsRepository $productsRepository, ProductStockMovementRepository $stockMovementRepository)
     {
         $this->kernel = $kernel;
         $this->productsRepository = $productsRepository;
+        $this->stockMovementRepository = $stockMovementRepository;
     }
 
 
@@ -89,6 +94,7 @@ class PurchasesController extends AbstractController
             'purchase' => $purchases,
             'currentDate' => $currentDate,
             'products' => [],
+            'stockMovements' => [],
             'form' => $form,
         ]);
     }
@@ -126,6 +132,7 @@ class PurchasesController extends AbstractController
         return $this->renderForm('purchases/edit.html.twig', [
             'purchase' => $purchases,
             'products' => $productList,
+            'stockMovements' => $this->stockMovementRepository->findBy(["purchase" => $purchases], ["id" => "ASC"]),
             'form' => $form,
         ]);
     }
@@ -152,6 +159,7 @@ class PurchasesController extends AbstractController
             'imageSrcNew'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/logo_main_new.png'),
             'purchases'         => $purchases,
             'purchasesProducts'         => $this->productsRepository->findBy(["purchases" => $purchases], ["id" => "ASC"]),
+            'stockMovements'         => $this->stockMovementRepository->findBy(["purchase" => $purchases], ["id" => "ASC"]),
             'paymentMode'         => $paymentMode,
             'pdf_frame'  => $this->imageToBase64($this->getParameter('kernel.project_dir') . '/public/assets/images/crm/logo/print_frame.png'),
             'amountText'         => strtoupper(str_replace("é","e",utf8_decode("$lettersAmount[0] DIRHAMS"))). strtoupper(str_replace("é","e",utf8_decode($lettersAmount[1]))),
@@ -208,13 +216,160 @@ class PurchasesController extends AbstractController
         return $base64;
     }
 
+    /**
+     * Normalise un nom d'article pour la comparaison (trim, espaces multiples, casse).
+     */
+    private function normalizeProductName(?string $name): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string) $name)));
+    }
+
+    /**
+     * Cherche un article existant (non supprimé) portant le même nom (ou nom commercial) ET la même marque.
+     */
+    private function findExistingProductByNameAndBrand(?string $name, ?string $brand): ?Products
+    {
+        $normalizedName = $this->normalizeProductName($name);
+        $normalizedBrand = $this->normalizeProductName($brand);
+        if ($normalizedName === '') {
+            return null;
+        }
+
+        $candidates = $this->productsRepository->createQueryBuilder('p')
+            ->where('(LOWER(TRIM(p.name)) = :name OR LOWER(TRIM(p.nameCommerciale)) = :name)')
+            ->andWhere('LOWER(TRIM(p.brand)) = :brand')
+            ->andWhere('(p.deleted = 0 OR p.deleted IS NULL)')
+            ->setParameter('name', $normalizedName)
+            ->setParameter('brand', $normalizedBrand)
+            ->orderBy('p.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        // vérification stricte côté PHP (espaces multiples internes)
+        foreach ($candidates as $candidate) {
+            $sameName = $this->normalizeProductName($candidate->getName()) === $normalizedName
+                || $this->normalizeProductName($candidate->getNameCommerciale()) === $normalizedName;
+            $sameBrand = $this->normalizeProductName($candidate->getBrand()) === $normalizedBrand;
+            if ($sameName && $sameBrand) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private function toFloat($value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return floatval(str_replace(',', '.', (string) $value));
+    }
+
+    /**
+     * Gère les lignes d'achat liées à un article existant (clé "mv_{id}") :
+     * - ligne modifiée : on applique uniquement la différence de quantité au stock
+     * - ligne supprimée : on retire du stock la quantité ajoutée et on supprime la trace
+     */
+    private function syncStockMovementsFromRequest(array $movements, array $productListToManage): void
+    {
+        foreach ($movements as $movement) {
+            $key = 'mv_' . $movement->getId();
+            $product = $movement->getProduct();
+            $before = (int) $product->getQuantity();
+
+            if (!isset($productListToManage[$key])) {
+                // ligne retirée de l'achat -> on annule l'ajout de stock
+                $product->setQuantity($before - $movement->getQuantity());
+                $product->setUpdatedAt(new DateTimeImmutable());
+                $this->productsRepository->save($product);
+                $this->stockMovementRepository->remove($movement);
+                continue;
+            }
+
+            $lineData = $productListToManage[$key];
+            $newQuantity = (int) ($lineData["quantity"] ?? 0);
+            $delta = $newQuantity - $movement->getQuantity();
+
+            if ($delta !== 0) {
+                $product->setQuantity($before + $delta);
+                $product->setUpdatedAt(new DateTimeImmutable());
+                $this->productsRepository->save($product);
+                $movement->setQuantityBefore($before);
+                $movement->setQuantityAfter($before + $delta);
+            }
+
+            $movement->setQuantity($newQuantity);
+            $movement->setPricePurchase($this->toFloat($lineData["pricePurchase"] ?? null));
+            $movement->setPriceRevient($this->toFloat($lineData["priceRevient"] ?? null));
+            $movement->setPrice($this->toFloat($lineData["price"] ?? null));
+            $movement->setPriceHt($this->toFloat($lineData["priceHt"] ?? null));
+            $movement->setUpdatedAt(new DateTimeImmutable());
+            $this->stockMovementRepository->save($movement);
+        }
+
+        $this->stockMovementRepository->flush();
+    }
+
+    /**
+     * Article déjà existant (même nom et même marque) : on augmente seulement la quantité et on trace le mouvement.
+     */
+    private function addQuantityToExistingProduct(Purchases $purchases, Products $product, array $productData): void
+    {
+        $quantity = (int) ($productData["quantity"] ?? 0);
+        $before = (int) $product->getQuantity();
+
+        $product->setQuantity($before + $quantity);
+        $product->setUpdatedAt(new DateTimeImmutable());
+        $this->productsRepository->save($product);
+
+        $movement = new ProductStockMovement();
+        $movement->setProduct($product);
+        $movement->setPurchase($purchases);
+        $movement->setType(ProductStockMovement::TYPE_PURCHASE);
+        $movement->setQuantity($quantity);
+        $movement->setQuantityBefore($before);
+        $movement->setQuantityAfter($before + $quantity);
+        $movement->setPricePurchase($this->toFloat($productData["pricePurchase"] ?? null));
+        $movement->setPriceRevient($this->toFloat($productData["priceRevient"] ?? null));
+        $movement->setPrice($this->toFloat($productData["price"] ?? null));
+        $movement->setPriceHt($this->toFloat($productData["priceHt"] ?? null));
+        $movement->setComment('Achat N°' . $purchases->getReference() . ' - facture ' . $purchases->getInvoiceNumber());
+        $this->stockMovementRepository->save($movement, true);
+    }
+
     private function updateProductsFromRequest(Purchases $purchases,$productListToManage)
     {
+        if (!is_array($productListToManage)) {
+            $productListToManage = [];
+        }
+
+        // mouvements existants AVANT traitement (ceux créés pendant cette requête ne doivent pas être resynchronisés)
+        $existingMovements = $this->stockMovementRepository->findBy(["purchase" => $purchases]);
+
+        // 1) lignes des articles créés par cet achat d'abord, puis les nouvelles lignes (temp_*),
+        //    pour qu'un ajout de quantité ne soit pas écrasé par la ligne d'origine
+        uksort($productListToManage, function ($a, $b) {
+            return (int) str_contains((string) $a, "temp_") <=> (int) str_contains((string) $b, "temp_");
+        });
+
         if (!empty($productListToManage) and is_array($productListToManage) and count($productListToManage)){
             foreach ($productListToManage as $productId => $productData){
+                if (str_starts_with((string) $productId, "mv_")) {
+                    continue;
+                }
                 if(!str_contains($productId, "temp_")){
                     $productItem =  $this->productsRepository->find($productId);
+                    if (!$productItem) {
+                        continue;
+                    }
                 }else{
+                    $existingProduct = $this->findExistingProductByNameAndBrand($productData["nameCommerciale"] ?? null, $productData["brand"] ?? null);
+                    if ($existingProduct) {
+                        $this->addQuantityToExistingProduct($purchases, $existingProduct, $productData);
+                        continue;
+                    }
                     //max refs
                     $count =  $this->productsRepository->createQueryBuilder('e')
                         ->select('MAX(e.id)')
@@ -247,6 +402,9 @@ class PurchasesController extends AbstractController
                 $this->productsRepository->save($productItem,true);
             }
         }
+
+        // 2) lignes déjà tracées sur un article existant (mv_*) : on applique uniquement l'écart de quantité
+        $this->syncStockMovementsFromRequest($existingMovements, $productListToManage);
     }
 
    

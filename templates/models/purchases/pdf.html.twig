@@ -67,6 +67,16 @@
             <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ product.price|number_format(2, ',',' ') }}</td>
         </tr>
     {% endfor %}
+    {% for movement in stockMovements|default([]) %}
+        <tr style="height: 21px;">
+            <td style="width: 62px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ movement.product.ref }}</td>
+            <td style="width: 250px; height: 21px;border-collapse: collapse;border-color: black;padding-left: 5px">{{ movement.product.name|capitalize }}</td>
+            <td style="width: 71px; height: 21px;border-collapse: collapse;border-color: black;text-align: center;">{{ movement.product.brand|upper }}</td>
+            <td style="width: 54.1562px; height: 21px;border-collapse: collapse;border-color: black;vertical-align: middle;text-align: center;">{{ movement.quantity }}</td>
+            <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ (movement.priceHt ?? 0)|number_format(2, ',',' ') }}</td>
+            <td style="width: 90px; height: 21px;border-collapse: collapse;border-color: black;text-align: right;padding-right: 5px">{{ (movement.price ?? 0)|number_format(2, ',',' ') }}</td>
+        </tr>
+    {% endfor %}
     </tbody>
 </table>
 <table style="height: 52px; width: 750px;">

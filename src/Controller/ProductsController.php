@@ -7,6 +7,7 @@ use App\Entity\Distributor;
 use App\Entity\Products;
 use App\Form\ProductsType;
 use App\Repository\ProductsRepository;
+use App\Repository\ProductStockMovementRepository;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -82,7 +83,7 @@ class ProductsController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_products_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Products $product, ProductsRepository $productsRepository): Response
+    public function edit(Request $request, Products $product, ProductsRepository $productsRepository, ProductStockMovementRepository $stockMovementRepository): Response
     {
         if ($product->isDeleted()){
             return $this->redirectToRoute('app_products_index', [], Response::HTTP_SEE_OTHER);
@@ -111,6 +112,7 @@ class ProductsController extends AbstractController
             'form' => $form,
             'salesForProduct' => $listProductsSales,
             'totalSales' => $total,
+            'stockMovements' => $stockMovementRepository->findBy(['product' => $product], ['id' => 'DESC']),
         ]);
     }
 

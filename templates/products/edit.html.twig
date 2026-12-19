@@ -89,6 +89,14 @@
                                             <label for="Text6" class="form-label font-weight-bold text-muted text-uppercase">Prix revient :</label>
                                             {{ form_widget(form.priceRevient,{'attr': {'class': 'form-control','step':'0.01','placeholder':'Prix'},'type':'number'}) }}
                                         </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="products_priceLocalPurchaseHt" class="form-label font-weight-bold text-muted text-uppercase">Prix achat locale HT :</label>
+                                            {{ form_widget(form.priceLocalPurchaseHt,{'attr': {'class': 'form-control','step':'0.01','placeholder':'Prix achat locale HT'},'type':'number'}) }}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="products_priceLocalPurchaseTtc" class="form-label font-weight-bold text-muted text-uppercase">Prix achat locale TTC :</label>
+                                            {{ form_widget(form.priceLocalPurchaseTtc,{'attr': {'class': 'form-control','step':'0.01','placeholder':'Prix achat locale TTC'},'type':'number'}) }}
+                                        </div>
                                     </div>
                                     <h5 class="font-weight-bold mb-3">Informations Vente:</h5>
                                     <div class="row g-3">
@@ -361,6 +369,52 @@
                             </ul>
                         </div>
                     </div>
+                    {% if stockMovements|default([]) is not empty %}
+                    <div class="card">
+                        <div class="card-body p-0">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item p-3">
+                                    <h5 class="font-weight-bold mb-3">Historique des ajouts de stock (achats)</h5>
+                                </li>
+                                <li class="list-group-item p-0">
+                                    <div class="table-responsive">
+                                        <table class="table mb-0">
+                                            <thead class="table-color-heading">
+                                            <tr class="text-light">
+                                                <th scope="col"><label class="text-muted m-0">Date</label></th>
+                                                <th scope="col"><label class="text-muted m-0">Achat</label></th>
+                                                <th scope="col" class="text-right"><label class="text-muted m-0">Qté ajoutée</label></th>
+                                                <th scope="col" class="text-right"><label class="text-muted m-0">Stock avant</label></th>
+                                                <th scope="col" class="text-right"><label class="text-muted m-0">Stock après</label></th>
+                                                <th scope="col" class="text-right"><label class="text-muted m-0">Prix achat</label></th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for movement in stockMovements %}
+                                                <tr class="white-space-no-wrap">
+                                                    <td>{{ movement.updatedAt|date('d/m/Y H:i') }}</td>
+                                                    <td>
+                                                        {% if movement.purchase %}
+                                                            <a href="{{ path('app_purchase_edit', {'id': movement.purchase.id}) }}">N°{{ movement.purchase.reference }}</a>
+                                                            {% if movement.purchase.distributor %}<br><small class="text-muted">{{ movement.purchase.distributor.company|default('') }}</small>{% endif %}
+                                                        {% else %}
+                                                            {{ movement.comment|default('-') }}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-right font-weight-bold text-success">+{{ movement.quantity }}</td>
+                                                    <td class="text-right">{{ movement.quantityBefore }}</td>
+                                                    <td class="text-right">{{ movement.quantityAfter }}</td>
+                                                    <td class="text-right">{{ movement.pricePurchase is not null ? movement.pricePurchase|number_format(2, ',', ' ') ~ ' DH' : '-' }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -413,8 +467,40 @@
 
 
         $('#products_rateType').on('change',function(){
-            calculatePricesFromTaxe()
+            calculatePricesFromTaxe();
+            // recalcul du HT local à partir du TTC local avec la nouvelle taxe
+            if ($('#products_priceLocalPurchaseTtc').val() !== '') {
+                calculateLocalPurchaseHtFromTtc();
+            }
         });
+
+        // Prix achat locale : TTC rempli -> HT calculé, HT rempli -> TTC calculé
+        function getLocalVatRate(){
+            var rateValue = $('#products_rateType').val();
+            if (Array.isArray(rateValue)) { rateValue = rateValue[0]; }
+            if (!rateValue || rateValue == "default_taxe") { return 0.2; }
+            var rate = parseFloat(rateValue);
+            return isNaN(rate) ? 0.2 : rate / 100;
+        }
+
+        function parseLocalPrice(value){
+            return parseFloat(String(value).replace(/,/g, "."));
+        }
+
+        function calculateLocalPurchaseHtFromTtc(){
+            var ttc = parseLocalPrice($('#products_priceLocalPurchaseTtc').val());
+            if (isNaN(ttc)) { $('#products_priceLocalPurchaseHt').val(''); return; }
+            $('#products_priceLocalPurchaseHt').val((ttc / (1 + getLocalVatRate())).toFixed(2));
+        }
+
+        function calculateLocalPurchaseTtcFromHt(){
+            var ht = parseLocalPrice($('#products_priceLocalPurchaseHt').val());
+            if (isNaN(ht)) { $('#products_priceLocalPurchaseTtc').val(''); return; }
+            $('#products_priceLocalPurchaseTtc').val((ht * (1 + getLocalVatRate())).toFixed(2));
+        }
+
+        $('#products_priceLocalPurchaseTtc').on('input', calculateLocalPurchaseHtFromTtc);
+        $('#products_priceLocalPurchaseHt').on('input', calculateLocalPurchaseTtcFromHt);
 
         $('#products_price').on('change',function(){
             calculatePricesFromTaxe()

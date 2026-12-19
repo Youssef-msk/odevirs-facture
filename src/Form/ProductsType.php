@@ -40,6 +40,14 @@ class ProductsType extends AbstractType
             ->add('priceRevient',NumberType::class, options:[
                 'label' => 'Prix revient'
             ])
+            ->add('priceLocalPurchaseHt',NumberType::class, options:[
+                'label' => 'Prix achat locale HT',
+                'required' => false,
+            ])
+            ->add('priceLocalPurchaseTtc',NumberType::class, options:[
+                'label' => 'Prix achat locale TTC',
+                'required' => false,
+            ])
             ->add('rate',NumberType::class, options:[
                 'label' => 'TVA'
             ])

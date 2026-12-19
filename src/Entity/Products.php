@@ -95,6 +95,12 @@ class Products
     #[ORM\ManyToOne(inversedBy: 'products')]
     private ?Purchases $purchases = null;
 
+    #[ORM\Column(nullable: true)]
+    private ?float $priceLocalPurchaseHt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $priceLocalPurchaseTtc = null;
+
 
     public function __construct()
     {
@@ -411,6 +417,30 @@ class Products
     public function setPurchases(?Purchases $purchases): static
     {
         $this->purchases = $purchases;
+
+        return $this;
+    }
+
+    public function getPriceLocalPurchaseHt(): ?float
+    {
+        return $this->priceLocalPurchaseHt;
+    }
+
+    public function setPriceLocalPurchaseHt(?float $priceLocalPurchaseHt): static
+    {
+        $this->priceLocalPurchaseHt = $priceLocalPurchaseHt;
+
+        return $this;
+    }
+
+    public function getPriceLocalPurchaseTtc(): ?float
+    {
+        return $this->priceLocalPurchaseTtc;
+    }
+
+    public function setPriceLocalPurchaseTtc(?float $priceLocalPurchaseTtc): static
+    {
+        $this->priceLocalPurchaseTtc = $priceLocalPurchaseTtc;
 
         return $this;
     }
