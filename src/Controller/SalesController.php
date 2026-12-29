@@ -61,7 +61,7 @@ class SalesController extends AbstractController
     {
         $sale = new Sales();
         $currentDate = date('Y-m-d');
-        $sale->setReference($salesRepository->nextReference());
+        $sale->setReference($salesRepository->uniqueReference());
         $sale->setInvoiceNumber(0);
         $sale->setGeneratedInvoice(false);
 
@@ -81,8 +81,8 @@ class SalesController extends AbstractController
             $sale->setUpdatedAt(new \DateTimeImmutable());
             $sale->setEnabled(1);
             $sale->setDeleted(0);
-            // Réattribuée à l'enregistrement : celle du formulaire a pu être prise entre-temps.
-            $sale->setReference($salesRepository->nextReference());
+            // Conserve la référence affichée, sauf si elle a été prise entre-temps.
+            $sale->setReference($salesRepository->uniqueReference($sale->getReference()));
 
             $sale->setAmountTotalTaxe(floatval(str_replace(",",".",$data["sumTotalTaxeLabel"])));
             $sale->setAmoutTotalHt(floatval(str_replace(",",".",$data["sumPriceTotalHtLabel"])));

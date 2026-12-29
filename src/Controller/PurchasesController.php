@@ -65,7 +65,7 @@ class PurchasesController extends AbstractController
     {
         $purchases = new Purchases();
         $currentDate = date('Y-m-d');
-        $purchases->setReference($purchasesRepository->nextReference());
+        $purchases->setReference($purchasesRepository->uniqueReference());
 
         $data = $request->request->all();
 
@@ -78,8 +78,8 @@ class PurchasesController extends AbstractController
             $format = 'Y-m-d';
             $dateTime = DateTimeImmutable::createFromFormat($format, $dateString);
             $purchases->setCreatedAt($dateTime);
-            // Réattribuée à l'enregistrement : celle du formulaire a pu être prise entre-temps.
-            $purchases->setReference($purchasesRepository->nextReference());
+            // Conserve la référence affichée, sauf si elle a été prise entre-temps.
+            $purchases->setReference($purchasesRepository->uniqueReference($purchases->getReference()));
             $purchases->setAmoutTotalHt(0);
             $purchases->setAmountTotalTtc(0);
             $purchases->setUpdatedAt(new \DateTimeImmutable());

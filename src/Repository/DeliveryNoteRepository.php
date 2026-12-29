@@ -4,7 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Products;
 use App\Entity\DeliveryNote;
-use App\Repository\Trait\SequentialReferenceTrait;
+use App\Repository\Trait\UniqueReferenceTrait;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -18,7 +18,7 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class DeliveryNoteRepository extends ServiceEntityRepository
 {
-    use SequentialReferenceTrait;
+    use UniqueReferenceTrait;
 
     private const REFERENCE_PREFIX = 'BS';
 

@@ -61,7 +61,7 @@ class EstimateController extends AbstractController
     public function new(Request $request): Response
     {
         $estimate = new Estimate();
-        $estimate->setReference($this->estimateRepository->nextReference());
+        $estimate->setReference($this->estimateRepository->uniqueReference());
         $estimate->setValidityDate(new \DateTimeImmutable(self::DEFAULT_VALIDITY));
         $estimate->setCreatedAt(new \DateTimeImmutable());
         $estimate->setEnabled(1);
@@ -102,7 +102,7 @@ class EstimateController extends AbstractController
         }
 
         $copy = new Estimate();
-        $copy->setReference($this->estimateRepository->nextReference());
+        $copy->setReference($this->estimateRepository->uniqueReference());
         $copy->setCustomer($source->getCustomer());
         $copy->setComment($source->getComment());
         $copy->setPaymentMode($source->getPaymentMode());
@@ -191,7 +191,7 @@ class EstimateController extends AbstractController
         $now = new \DateTimeImmutable();
 
         $sale = new Sales();
-        $sale->setReference($salesRepository->nextReference());
+        $sale->setReference($salesRepository->uniqueReference());
         $sale->setInvoiceNumber(0);
         $sale->setGeneratedInvoice(false);
         $sale->setCreatedAt($now);
@@ -261,8 +261,8 @@ class EstimateController extends AbstractController
             }
             $estimate->setUpdatedAt(new \DateTimeImmutable());
             if ($isNew) {
-                // Réattribuée à l'enregistrement : celle du formulaire a pu être prise entre-temps.
-                $estimate->setReference($this->estimateRepository->nextReference());
+                // Conserve la référence affichée, sauf si elle a été prise entre-temps.
+                $estimate->setReference($this->estimateRepository->uniqueReference($estimate->getReference()));
             }
 
             $this->syncLines($estimate, $request->request->all('dataEstimateProducts'));

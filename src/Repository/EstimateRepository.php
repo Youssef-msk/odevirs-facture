@@ -3,7 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Estimate;
-use App\Repository\Trait\SequentialReferenceTrait;
+use App\Repository\Trait\UniqueReferenceTrait;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -17,7 +17,7 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class EstimateRepository extends ServiceEntityRepository
 {
-    use SequentialReferenceTrait;
+    use UniqueReferenceTrait;
 
     private const REFERENCE_PREFIX = 'DV';
 
