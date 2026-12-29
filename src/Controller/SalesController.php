@@ -60,9 +60,8 @@ class SalesController extends AbstractController
     public function new(Request $request, SalesRepository $salesRepository): Response
     {
         $sale = new Sales();
-        $saleReference = date('hsdmy');
         $currentDate = date('Y-m-d');
-        $sale->setReference($saleReference);
+        $sale->setReference($salesRepository->nextReference());
         $sale->setInvoiceNumber(0);
         $sale->setGeneratedInvoice(false);
 
@@ -82,7 +81,8 @@ class SalesController extends AbstractController
             $sale->setUpdatedAt(new \DateTimeImmutable());
             $sale->setEnabled(1);
             $sale->setDeleted(0);
-
+            // Réattribuée à l'enregistrement : celle du formulaire a pu être prise entre-temps.
+            $sale->setReference($salesRepository->nextReference());
 
             $sale->setAmountTotalTaxe(floatval(str_replace(",",".",$data["sumTotalTaxeLabel"])));
             $sale->setAmoutTotalHt(floatval(str_replace(",",".",$data["sumPriceTotalHtLabel"])));

@@ -67,9 +67,8 @@ class deliveryNoteController extends AbstractController
     public function new(Request $request, DeliveryNoteRepository $deliveryNoteRepository): Response
     {
         $deliveryNote = new DeliveryNote();
-        $deliveryNoteReference = date('hsdmy');
         $currentDate = date('Y-m-d');
-        $deliveryNote->setReference("BS-".$deliveryNoteReference);
+        $deliveryNote->setReference($deliveryNoteRepository->nextReference());
         $deliveryNote->setGeneratedSale(false);
 
         $data = $request->request->all();
@@ -85,6 +84,9 @@ class deliveryNoteController extends AbstractController
             $deliveryNote->setUpdatedAt(new \DateTimeImmutable());
             $deliveryNote->setEnabled(1);
             $deliveryNote->setDeleted(0);
+
+            // Réattribuée à l'enregistrement : celle du formulaire a pu être prise entre-temps.
+            $deliveryNote->setReference($deliveryNoteRepository->nextReference());
 
             $deliveryNote->setAmountTotalTtc(0);
             $deliveryNote->setAmountTotalTaxe(0);
@@ -724,8 +726,7 @@ class deliveryNoteController extends AbstractController
         if(!$deliveryNote->getGeneratedSale()){
             $deliveryNote->setGeneratedSale(true);
             $sale = new Sales();
-            $saleReference = date('hsdmy');
-            $sale->setReference($saleReference);
+            $sale->setReference($this->salesRepository->nextReference());
             $sale->setInvoiceNumber(0);
             $sale->setGeneratedInvoice(false);
             $sale->setCreatedAt(new \DateTimeImmutable());

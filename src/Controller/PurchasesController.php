@@ -64,9 +64,8 @@ class PurchasesController extends AbstractController
     public function new(Request $request, PurchasesRepository $purchasesRepository): Response
     {
         $purchases = new Purchases();
-        $purchasesReference = date('hsdmy');
         $currentDate = date('Y-m-d');
-        $purchases->setReference($purchasesReference);
+        $purchases->setReference($purchasesRepository->nextReference());
 
         $data = $request->request->all();
 
@@ -79,6 +78,8 @@ class PurchasesController extends AbstractController
             $format = 'Y-m-d';
             $dateTime = DateTimeImmutable::createFromFormat($format, $dateString);
             $purchases->setCreatedAt($dateTime);
+            // Réattribuée à l'enregistrement : celle du formulaire a pu être prise entre-temps.
+            $purchases->setReference($purchasesRepository->nextReference());
             $purchases->setAmoutTotalHt(0);
             $purchases->setAmountTotalTtc(0);
             $purchases->setUpdatedAt(new \DateTimeImmutable());

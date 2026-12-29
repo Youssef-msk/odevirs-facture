@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Products;
 use App\Entity\Sales;
+use App\Repository\Trait\SequentialReferenceTrait;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -17,6 +18,10 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class SalesRepository extends ServiceEntityRepository
 {
+    use SequentialReferenceTrait;
+
+    private const REFERENCE_PREFIX = 'BL';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Sales::class);

@@ -191,7 +191,7 @@ class EstimateController extends AbstractController
         $now = new \DateTimeImmutable();
 
         $sale = new Sales();
-        $sale->setReference(date('hsdmy'));
+        $sale->setReference($salesRepository->nextReference());
         $sale->setInvoiceNumber(0);
         $sale->setGeneratedInvoice(false);
         $sale->setCreatedAt($now);
@@ -260,6 +260,10 @@ class EstimateController extends AbstractController
                 $estimate->setCreatedAt($date);
             }
             $estimate->setUpdatedAt(new \DateTimeImmutable());
+            if ($isNew) {
+                // Réattribuée à l'enregistrement : celle du formulaire a pu être prise entre-temps.
+                $estimate->setReference($this->estimateRepository->nextReference());
+            }
 
             $this->syncLines($estimate, $request->request->all('dataEstimateProducts'));
 
